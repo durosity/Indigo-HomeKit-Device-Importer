@@ -4,7 +4,7 @@ An [Indigo Domotics](https://www.indigodomo.com/) plugin that pairs Indigo direc
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Indigo](https://img.shields.io/badge/Indigo-2023.2%2B-blue.svg)](https://www.indigodomo.com/)
-[![Version](https://img.shields.io/badge/version-1.1.0-green.svg)](https://github.com/Durosity/Indigo-HomeKit-Device-Importer/releases)
+[![Version](https://img.shields.io/badge/version-2026.11.29.001-green.svg)](https://github.com/Durosity/Indigo-HomeKit-Device-Importer/releases)
 
 ## Overview
 
