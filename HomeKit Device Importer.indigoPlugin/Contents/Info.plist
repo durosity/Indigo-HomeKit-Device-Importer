@@ -14,7 +14,7 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>2026.11.29.001</string>
+	<string>1.00.0</string>
 	<key>GithubInfo</key>
 	<dict>
 		<key>GithubRepo</key>
@@ -25,7 +25,7 @@
 	<key>IwsApiVersion</key>
 	<string>1.0.0</string>
 	<key>PluginVersion</key>
-	<string>2026.11.29.001</string>
+	<string>1.00.0</string>
 	<key>ServerApiVersion</key>
 	<string>3.4</string>
 </dict>
