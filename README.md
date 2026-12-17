@@ -4,7 +4,7 @@ An [Indigo Domotics](https://www.indigodomo.com/) plugin that pairs Indigo direc
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Indigo](https://img.shields.io/badge/Indigo-2023.2%2B-blue.svg)](https://www.indigodomo.com/)
-[![Version](https://img.shields.io/badge/version-1.00.0-green.svg)](https://github.com/Durosity/Indigo-HomeKit-Device-Importer/releases)
+[![Version](https://img.shields.io/badge/version-1.00.1-green.svg)](https://github.com/Durosity/Indigo-HomeKit-Device-Importer/releases)
 
 ## Overview
 
@@ -133,6 +133,7 @@ The plugin runs [aiohomekit](https://github.com/Jc2k/aiohomekit), the HomeKit co
 
 ## Troubleshooting
 
+- **Nothing at all appears on the pairing page, not even accessories paired with Apple Home** — macOS is probably blocking Indigo from the local network. Open System Settings → Privacy & Security → Local Network, make sure Indigo is turned on (or turn it off and on again), then restart the Indigo server. The plugin logs which network interfaces it is listening on when it starts, and warns in the Event Log if it hasn't seen any accessories after a minute. With debug logging on, it logs each accessory as it's found.
 - **Nothing appears under Ready to pair** — the accessory is probably still paired with Apple Home; check under *Paired with something else*. Otherwise make sure it's powered on and on the same network and subnet as the Indigo Mac.
 - **"The accessory rejected the setup code"** — check the code. Too many wrong attempts can lock pairing until the accessory is power-cycled.
 - **"Already paired with another controller"** — remove it from the Home app or reset it.

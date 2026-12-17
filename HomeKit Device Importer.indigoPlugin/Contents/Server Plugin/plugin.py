@@ -72,6 +72,11 @@ class Plugin(indigo.PluginBase):
         self.triggers = {}
         self.jobs = {}
         self.engine_error = ""
+        self.discovery_started = 0.0     # when the current engine started listening
+        self.discovery_next = 0.0        # next discovery check
+        self.discovery_seen = set()      # accessory ids already logged
+        self.discovery_warned = False
+        self.discovery_reported = False
 
     # ======================================================================
     # Lifecycle
@@ -138,6 +143,12 @@ class Plugin(indigo.PluginBase):
         self._engine_settings_used = settings
         extras = [n for n, on in (("Thread", settings["enable_thread"]), ("Bluetooth", settings["enable_ble"])) if on]
         self.logger.info(f"HomeKit controller started (Wi-Fi/Ethernet{''.join(', ' + e for e in extras)})")
+        self.logger.info(f"Listening for HomeKit accessories on: {self.engine.listen_desc}")
+        self.discovery_started = time.time()
+        self.discovery_next = time.time() + 15
+        self.discovery_seen = set()
+        self.discovery_warned = False
+        self.discovery_reported = False
         with self.store_lock:
             aliases = list(self.store.items())
         for alias, record in aliases:
@@ -175,9 +186,59 @@ class Plugin(indigo.PluginBase):
                         self._handle_event(event)
                     except Exception:
                         self.logger.exception(f"Error handling {event[0]} event")
+                if self.engine is not None and time.time() >= self.discovery_next:
+                    self.discovery_next = time.time() + 30
+                    self._check_discovery()
                 self.sleep(0.01)
         except self.StopThread:
             pass
+
+    # ======================================================================
+    # Discovery reporting (so a silent network problem shows up in the Event Log)
+    # ======================================================================
+
+    def _check_discovery(self):
+        try:
+            future = self.engine.submit(self.engine.discoveries)
+        except Exception as err:
+            self.logger.debug(f"Discovery check skipped: {err}")
+            return
+
+        def done(fut):
+            if fut.exception() is None:
+                self.events.put(("call", None, lambda found=fut.result(): self._on_discoveries(found)))
+            else:
+                self.logger.debug(f"Discovery check failed: {fut.exception()}")
+        future.add_done_callback(done)
+
+    def _on_discoveries(self, found):
+        self.discovered = found
+        for d in found:
+            if d["id"] in self.discovery_seen:
+                continue
+            self.discovery_seen.add(d["id"])
+            if d["id"] in self.store:
+                status = "paired with Indigo"
+            else:
+                status = "already paired with something else" if d["paired"] else "ready to pair"
+            self.logger.debug(f'Found "{d["name"]}" ({d["categoryName"] or "accessory"}, {d["transport"]}, '
+                              f'{d["address"] or "no address yet"}): {status}')
+        waited = time.time() - self.discovery_started
+        if found:
+            if self.discovery_warned:
+                self.logger.info(f"Now seeing {len(found)} HomeKit accessories on the network")
+                self.discovery_warned = False
+            if not self.discovery_reported and waited >= 20:
+                ready = len([d for d in found if not d["paired"] and d["id"] not in self.store])
+                self.logger.info(f"Found {len(found)} HomeKit accessories on the network ({ready} ready to pair)")
+                self.discovery_reported = True
+        elif not self.discovery_warned and waited >= 60:
+            self.discovery_warned = True
+            self.logger.warning(
+                "No HomeKit accessories have been seen on the network after a minute. If you have HomeKit "
+                "devices, macOS is probably blocking Indigo from the local network: open System Settings > "
+                "Privacy & Security > Local Network, make sure Indigo is turned on, then restart the Indigo "
+                "server. Also check the Mac and the accessories are on the same network and subnet.")
 
     # ======================================================================
     # Preferences

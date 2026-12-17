@@ -296,6 +296,7 @@ class HapEngine:
         self.azc = None
         self.browser = None
         self.sessions = {}
+        self.listen_desc = ""
         self._ready = threading.Event()
         self._start_error = None
 
@@ -367,11 +368,29 @@ class HapEngine:
         else:
             ip_version = IPVersion.All if self.enable_thread else IPVersion.V4Only
             self.azc = AsyncZeroconf(interfaces=InterfaceChoice.All, ip_version=ip_version)
+        self.listen_desc = self._describe_interfaces(ip_version == IPVersion.All)
         types = ["_hap._tcp.local."] + (["_hap._udp.local."] if self.enable_thread else [])
         self.browser = AsyncServiceBrowser(self.azc.zeroconf, types, listener=ZeroconfServiceListener())
         await asyncio.sleep(0.2)  # the browser registers itself on the next loop pass; aiohomekit looks for it
         self.controller = Controller(async_zeroconf_instance=self.azc)
         await self.controller.async_start()
+
+    def _describe_interfaces(self, with_ipv6):
+        """Plain description of where discovery is listening, for the Event Log."""
+        if self.interfaces:
+            return ", ".join(self.interfaces)
+        try:
+            import ifaddr
+            parts = []
+            for adapter in ifaddr.get_adapters():
+                ips = [ip.ip for ip in adapter.ips if isinstance(ip.ip, str) and not ip.ip.startswith("127.")]
+                if ips:
+                    parts.append(f"{adapter.nice_name} {', '.join(ips)}")
+        except Exception as err:
+            return f"all network interfaces ({err})"
+        if not parts:
+            return "no network interfaces with an IPv4 address"
+        return "; ".join(parts) + (" (plus IPv6)" if with_ipv6 else "")
 
     async def _teardown(self):
         for session in list(self.sessions.values()):
